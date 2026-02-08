@@ -1,105 +1,112 @@
-#include <SFML/Graphics.hpp>
-#include <vector>
-#include <string>
-
-using namespace sf;
+#include<iostream>
+#include<vector>
 using namespace std;
 
+// ===== COLORS =====
+#define RESET   "\033[0m"
+#define RED     "\033[31m"
+#define GREEN   "\033[32m"
+#define YELLOW  "\033[33m"
+#define BLUE    "\033[34m"
+#define MAGENTA "\033[35m"
+#define CYAN    "\033[36m"
+
 // ===== STACK =====
-vector<int> arr(5, 0);
-int top = -1;
-bool gameOver = false;
+vector<int> arr(5,0);
+int top = -1, cheak = 1;
 
 // ===== UTILS =====
-bool isPowertwo(int n) {
+bool isPowertwo(int n){
     return n > 0 && (n & (n - 1)) == 0;
 }
 
-Color getColor(int value) {
+string getColor(int value) {
     switch (value) {
-        case 2: return Color::Green;
-        case 4: return Color::Cyan;
-        case 8: return Color::Blue;
-        case 16: return Color::Yellow;
-        case 32: return Color(255, 0, 255);
-        case 64: return Color::Red;
-        default: return Color(200, 200, 200);
+         case 2: return GREEN;
+        case 4: return CYAN;
+        case 8: return BLUE;
+        case 16: return YELLOW;
+        case 32: return MAGENTA;
+        case 64: return RED;
+        case 128: return GREEN;
+        case 256: return CYAN;
+        case 512: return BLUE;
+        case 1024: return YELLOW;
+        case 2048: return MAGENTA;
+        case 4096: return RED;
+        case 8192: return GREEN;
+        case 16384: return CYAN;
+        case 32768: return BLUE;
+        case 65536: return YELLOW;
+        case 131072: return MAGENTA;
+        default: return RESET;
     }
 }
+void clearScreen(){
+#ifdef _WIN32
+    system("cls");
+#else
+    system("clear");
+#endif
+}
+void display(){
+    clearScreen();
+    cout << CYAN << "==== STACK MERGE GAME ====" << RESET << endl;
 
-// ===== GAME LOGIC =====
-void push(int value) {
-    if (!isPowertwo(value) || value < 2 || gameOver)
+    for (int i = 4; i >= 0; i--){
+        cout << "| ";
+        if (i <= top)
+            cout << getColor(arr[i]) << arr[i] << RESET;
+        else
+            cout << "   ";
+        cout << " |" << endl;
+    }
+    cout << "=========================" << endl;
+}
+void push(int value){
+    if (value <= 1 || !isPowertwo(value)){
+        cout << "Invalid number! Enter power of 2 (>=2)\n";
         return;
-
-    if (top < 4)
+    }
+    if (top < 4){
         arr[++top] = value;
-    else {
-        gameOver = true;
+    } else {
+        top++;
+        arr[top] = value;
+    }
+
+    for (int i = top; i >= 1; i--){
+        if (arr[i] == arr[i - 1]){
+            arr[i - 1] *= 2;
+            for (int j = i; j < top; j++){
+                arr[j] = arr[j + 1];
+            }
+            top--; 
+            i++; 
+        }
+    }
+    if (top >= 5){
+        cout << "\033[31mGAME OVER!\033[0m" << endl;
+        cheak = 0;
+        display();
         return;
     }
 
-    for (int i = top; i >= 1; i--) {
-        if (arr[i] == arr[i - 1]) {
-            arr[i - 1] *= 2;
-            for (int j = i; j < top; j++)
-                arr[j] = arr[j + 1];
-            top--;
-            i++;
-        }
-    }
+    display();
 }
+int main(){
+    cout << CYAN << "Welcome to Stack Merge Game" << RESET << endl;
+    int value;
 
-// ===== MAIN =====
-int main() {
-    RenderWindow window(VideoMode(400, 600), "Stack Merge Game");
-    window.setFramerateLimit(60);
+    while (cheak){
+        display();
+        cout << "Enter power of 2 (0 to exit): ";
+        cin >> value;
 
-    Font font;
-    font.loadFromFile("arial.ttf");
-
-    while (window.isOpen()) {
-        Event event;
-        while (window.pollEvent(event)) {
-            if (event.type == Event::Closed)
-                window.close();
-
-            if (event.type == Event::KeyPressed && !gameOver) {
-                if (event.key.code == Keyboard::Num2) push(2);
-                if (event.key.code == Keyboard::Num4) push(4);
-                if (event.key.code == Keyboard::Num8) push(8);
-            }
-        }
-
-        window.clear(Color::Black);
-
-        // Title
-        Text title("STACK MERGE GAME", font, 24);
-        title.setPosition(70, 20);
-        window.draw(title);
-
-        // Draw stack
-        for (int i = 0; i <= top; i++) {
-            RectangleShape block(Vector2f(200, 60));
-            block.setPosition(100, 500 - i * 70);
-            block.setFillColor(getColor(arr[i]));
-            window.draw(block);
-
-            Text valueText(to_string(arr[i]), font, 24);
-            valueText.setFillColor(Color::Black);
-            valueText.setPosition(185, 515 - i * 70);
-            window.draw(valueText);
-        }
-
-        // Game over
-        if (gameOver) {
-            Text over("GAME OVER", font, 32);
-            over.setFillColor(Color::Red);
-            over.setPosition(110, 280);
-            window.draw(over);
-        }
-
-        window.display();
+        if (value == 0) break;
+        push(value);
     }
+
+    cout << GREEN << "Thanks for playing!" << RESET << endl;
     return 0;
 }
